@@ -212,3 +212,29 @@ With Session
   "temperature": 0.7
 }
 ```
+
+# Chat with images (POST /agent/chat)
+
+Pass one or more image URLs via `image_urls` on a user turn (or at the top level for the latest user turn).
+Aliases `img_urls`, `images`, `image_url`, `img_url` and OpenAI-style `content` blocks are also accepted.
+URLs must be `http(s)` or base64 `data:image/...`; max 10 images per request. `LLM_MODEL` must be vision-capable.
+
+```JSON
+{
+  "session_id": "jee_physics01",
+  "user_id": "student_123",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Solve the problem shown in these images",
+      "image_urls": [
+        "https://example.com/question.png",
+        "https://example.com/diagram.jpg"
+      ]
+    }
+  ],
+  "exam": "JEE",
+  "stream": false
+}
+```
+

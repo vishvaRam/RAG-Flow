@@ -14,6 +14,8 @@ from app.services.history import history_service
 settings = get_settings()
 router = APIRouter(prefix="/agent", tags=["Agent"])
 
+IMAGE_ONLY_PROMPT = "Please analyze the attached image(s)."
+
 
 def parse_content(content: Any) -> str:
     if isinstance(content, str):
@@ -25,12 +27,22 @@ def parse_content(content: Any) -> str:
     return str(content).strip() if content else ""
 
 
+def build_user_message(text: str, image_urls: list[str]) -> HumanMessage:
+    if not image_urls:
+        return HumanMessage(content=text)
+    parts: list[dict[str, Any]] = [{"type": "text", "text": text}]
+    for url in image_urls:
+        parts.append({"type": "image_url", "image_url": {"url": url}})
+    return HumanMessage(content=parts)
+
+
 @router.post("/chat")
 async def chat(request: AgentChatRequest, background_tasks: BackgroundTasks):
-    user_turns = [m.content for m in request.messages if m.role == "user"]
-    if not user_turns:
+    user_query, image_urls = request.resolve_user_input()
+    if not user_query and not image_urls:
         raise HTTPException(status_code=400, detail="Missing user prompt.")
-    user_query = user_turns[-1]
+    if not user_query:
+        user_query = IMAGE_ONLY_PROMPT
 
     # Save user message to database
     await history_service.insert_message(
@@ -62,7 +74,7 @@ async def chat(request: AgentChatRequest, background_tasks: BackgroundTasks):
     }
 
     input_state = {
-        "messages": [HumanMessage(content=user_query)],
+        "messages": [build_user_message(user_query, image_urls)],
         "exam": request.exam,
         "user_id": request.user_id,
         "session_id": request.session_id,
