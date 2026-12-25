@@ -85,7 +85,9 @@ class DocumentService:
               AND (e.cmetadata->>'file_hash' = $2 OR e.cmetadata->>'source' = $3);
         """
         async with db_manager.acquire_pg() as conn:
-            row = await conn.fetchrow(query, settings.COLLECTION_NAME, file_hash, filename)
+            row = await conn.fetchrow(
+                query, settings.COLLECTION_NAME, file_hash, filename
+            )
         return bool(row["same_hash_exists"]), bool(row["filename_exists"])
 
     async def process_and_index_pdf(
