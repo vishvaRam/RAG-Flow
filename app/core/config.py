@@ -38,12 +38,14 @@ class Settings(BaseSettings):
 
     # Embeddings
     EMBEDDING_PROVIDER_URL: str = "https://openrouter.ai/api/v1"
+    EMBEDDING_API_KEY: str | None = None
     EMBEDDING_MODEL: str = "google/gemini-embedding-001"
     EMBEDDING_DIMENSIONS: int = 1024
 
     # Reranker
     RERANKER_ENABLE: bool = True
     RERANKER_PROVIDER_URL: str = "https://openrouter.ai/api/v1"
+    RERANKER_API_KEY: str | None = None
     RERANKER_MODEL: str = "qwen/qwen3-reranker-0.6b"
     RERANK_TOP_K: int = 8
     RERANK_SCORE_THRESHOLD: float = 0.35
@@ -82,6 +84,9 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     LOG_FILE: str = "logs/rag_api.log"
 
+    # Document Job Tracking
+    DOCUMENT_JOBS_FILE: str = "Output/document_jobs.json"
+
     @property
     def JEE_SYSTEM_PROMPT(self) -> str:
         """Reads system prompt from the configured file path."""
@@ -111,6 +116,14 @@ class Settings(BaseSettings):
                 f"Tool description file not found at: {path.resolve()}"
             )
         return path.read_text(encoding="utf-8").strip()
+
+    @property
+    def embedding_api_key(self) -> str:
+        return self.EMBEDDING_API_KEY or self.LLM_API_KEY
+
+    @property
+    def reranker_api_key(self) -> str:
+        return self.RERANKER_API_KEY or self.LLM_API_KEY
 
     @property
     def asyncpg_url(self) -> str:

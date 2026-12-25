@@ -1,8 +1,10 @@
 services:
   rag-service:
     container_name: rag_service
-    build: . 
-    network_mode: "host"
+    build: .
+    ports:
+      - "4545:4545"
+    # network_mode: "host"
     volumes:
       - ./:/app
     # env_file:
@@ -18,3 +20,5 @@ services:
     dns:
       - 8.8.8.8
       - 8.8.4.4
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

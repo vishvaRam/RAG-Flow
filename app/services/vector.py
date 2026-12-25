@@ -35,7 +35,7 @@ class VectorService:
 
             embeddings = OpenAIEmbeddings(
                 model=settings.EMBEDDING_MODEL,
-                api_key=settings.LLM_API_KEY,
+                api_key=settings.embedding_api_key,
                 base_url=settings.EMBEDDING_PROVIDER_URL,
                 check_embedding_ctx_length=False,
                 dimensions=settings.EMBEDDING_DIMENSIONS,
@@ -95,7 +95,7 @@ class VectorService:
             "top_n": min(top_n, len(documents)),
         }
         headers = {
-            "Authorization": f"Bearer {settings.LLM_API_KEY}",
+            "Authorization": f"Bearer {settings.reranker_api_key}",
             "Content-Type": "application/json",
         }
 
