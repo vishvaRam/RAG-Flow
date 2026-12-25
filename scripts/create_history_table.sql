@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.chat_messages_history
 TABLESPACE pg_default;
 
 ALTER TABLE IF EXISTS public.chat_messages_history
-    OWNER to postgres;
+    OWNER to admin;
 
 COMMENT ON TABLE public.chat_messages_history
     IS 'Stores chat messages between bots and users';

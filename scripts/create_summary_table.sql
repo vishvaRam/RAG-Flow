@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.chat_session_summaries
 TABLESPACE pg_default;
 
 ALTER TABLE IF EXISTS public.chat_session_summaries
-    OWNER to postgres;
+    OWNER to admin;
 
 COMMENT ON TABLE public.chat_session_summaries
     IS 'Stores summaries of chat sessions';
