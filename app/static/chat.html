@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat · RAG Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]'], ['$$', '$$']],
+        processEscapes: true,
+      },
+      chtml: { scale: 1.05 },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+      startup: { typeset: false },
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+</head>
+<body class="h-screen overflow-hidden bg-[#0b0b10] text-slate-100 antialiased selection:bg-indigo-500/30 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.22)_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 [&::-webkit-scrollbar-thumb:hover]:bg-white/30">
+  <div id="toast-container" class="pointer-events-none fixed bottom-6 right-6 z-50 flex flex-col gap-3"></div>
+
+  <!-- Mobile sidebar backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-black/60 backdrop-blur-sm lg:hidden"></div>
+
+  <div class="flex h-screen overflow-hidden">
+    <!-- Sidebar: sessions, settings, summary, details -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-80 shrink-0 -translate-x-full flex-col border-r border-white/10 bg-[#111116] transition-transform duration-300 lg:static lg:translate-x-0">
+      <div class="flex h-14 items-center justify-between border-b border-white/10 px-4">
+        <a href="/chat" class="flex items-center gap-2.5">
+          <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/25">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+          </span>
+          <span class="text-sm font-semibold tracking-tight text-white">RAG Studio</span>
+        </a>
+        <button id="close-sidebar-btn" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close sidebar">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-5 overflow-y-auto px-4 py-4 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.22)_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 [&::-webkit-scrollbar-thumb:hover]:bg-white/30">
+        <button id="new-session-btn" type="button" class="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 text-sm font-medium text-white transition hover:border-indigo-400/40 hover:bg-white/10">
+          <svg class="h-4 w-4 text-indigo-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          New chat
+        </button>
+
+        <!-- Session settings -->
+        <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <h2 class="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <svg class="h-3.5 w-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0M3.75 18H7.5M10.5 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0M3.75 12H7.5"/></svg>
+            Session settings
+          </h2>
+          <div class="space-y-3">
+            <label class="block">
+              <span class="mb-1 block text-[11px] text-slate-400">Session ID <span class="text-slate-600">(max 14 chars)</span></span>
+              <div class="flex gap-1.5">
+                <input id="session-id" type="text" maxlength="14" spellcheck="false" class="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-900/80 px-2.5 py-2 font-mono text-xs text-white outline-none focus:border-indigo-400/60" />
+                <button id="load-session-btn" type="button" title="Load history from DB" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10">Load</button>
+              </div>
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[11px] text-slate-400">User ID</span>
+              <input id="user-id" type="text" value="student_123" maxlength="14" spellcheck="false" class="w-full rounded-lg border border-white/10 bg-slate-900/80 px-2.5 py-2 font-mono text-xs text-white outline-none focus:border-indigo-400/60" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[11px] text-slate-400">Exam context</span>
+              <select id="exam" class="w-full rounded-lg border border-white/10 bg-slate-900/80 px-2.5 py-2 text-xs text-white outline-none focus:border-indigo-400/60">
+                <option value="">None</option>
+                <option value="JEE" selected>JEE</option>
+                <option value="NEET">NEET</option>
+                <option value="UPSC">UPSC</option>
+                <option value="CBSE">CBSE</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- DB Summary -->
+        <section id="summary-card" class="rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition-all duration-500">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+              Session summary
+            </h2>
+            <button id="refresh-summary-btn" type="button" title="Check summary in DB now" class="rounded-lg border border-white/10 bg-white/5 p-1.5 text-slate-400 transition hover:text-white">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            </button>
+          </div>
+          <div id="summary-body" class="text-xs text-slate-300">
+            <p class="rounded-xl border border-dashed border-white/10 bg-slate-900/40 px-3 py-4 text-center text-[11px] leading-relaxed text-slate-500">Checked from the database after each completed reply.</p>
+          </div>
+        </section>
+
+        <!-- Details -->
+        <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <h2 class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Details</h2>
+          <dl class="space-y-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Messages</dt><dd id="info-messages" class="font-mono text-slate-300">0</dd></div>
+            <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Summary sync</dt><dd id="info-synced" class="font-mono text-slate-500">—</dd></div>
+            <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Images attached</dt><dd id="info-images" class="font-mono text-slate-300">0 / 10</dd></div>
+            <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Stream</dt><dd class="font-mono text-emerald-300">SSE · on</dd></div>
+            <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Database</dt><dd id="info-health" class="font-mono text-slate-400">checking…</dd></div>
+          </dl>
+          <p class="mt-3 border-t border-white/10 pt-3 text-[10px] leading-relaxed text-slate-500">Edit Session ID and click Load to restore a stored conversation, or New chat to start another. Session and user IDs are limited to 14 characters by the database schema.</p>
+        </section>
+      </div>
+
+      <div class="border-t border-white/10 px-4 py-3 text-[10px] text-slate-600">FastAPI · LangGraph · pgvector</div>
+    </aside>
+
+    <!-- Main chat column -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4">
+        <div class="flex items-center gap-3">
+          <button id="open-sidebar-btn" type="button" class="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white lg:hidden" aria-label="Open sidebar">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+          </button>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-white">AI Tutor</span>
+            <span id="chat-status" class="hidden rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-cyan-300 sm:inline-block">Ready</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <nav class="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+            <a href="/chat" data-page="chat" class="flex items-center gap-1.5">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"/></svg>
+              <span class="hidden sm:inline">Chat</span>
+            </a>
+            <a href="/documents" data-page="documents" class="flex items-center gap-1.5">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+              <span class="hidden sm:inline">Documents</span>
+            </a>
+          </nav>
+          <div class="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 sm:flex">
+            <span id="health-dot" class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>
+            <span id="health-text" class="text-[10px] text-slate-400">Checking…</span>
+          </div>
+          <span id="session-badge" class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-indigo-300">—</span>
+          <button id="clear-view-btn" type="button" title="Clear visible messages" class="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages -->
+      <div id="messages" class="flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.22)_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 [&::-webkit-scrollbar-thumb:hover]:bg-white/30"></div>
+
+      <!-- Composer -->
+      <div class="shrink-0 px-4 pb-4 pt-2">
+        <form id="chat-form" class="mx-auto max-w-3xl rounded-2xl border border-white/10 bg-white/[0.05] p-3 shadow-2xl shadow-black/40 transition focus-within:border-indigo-400/40">
+          <div id="attachments" class="mb-2 flex flex-wrap gap-2 empty:mb-0"></div>
+          <div class="flex items-end gap-2">
+            <textarea id="prompt" rows="1" placeholder="Ask anything about your study material…" class="max-h-48 min-h-[40px] flex-1 resize-none bg-transparent px-1.5 py-2 text-sm leading-relaxed text-slate-100 placeholder-slate-500 outline-none [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.22)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 [&::-webkit-scrollbar-thumb:hover]:bg-white/30"></textarea>
+            <button id="send-btn" type="submit" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-slate-950 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message">
+              <svg id="send-icon" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-7 7 7-7 7 7"/></svg>
+              <svg id="stop-icon" class="hidden h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2.5">
+            <input id="image-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only" />
+            <button id="upload-image-btn" type="button" class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-400 transition hover:bg-white/10 hover:text-slate-100">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg>
+              Image
+            </button>
+            <input id="image-url-input" type="url" placeholder="or paste image URL…" class="min-w-[160px] flex-1 rounded-lg bg-transparent px-2 py-1 text-[11px] text-slate-200 placeholder-slate-600 outline-none" />
+            <button id="add-url-btn" type="button" class="rounded-lg px-2 py-1 text-[11px] font-medium text-slate-400 transition hover:bg-white/10 hover:text-white">Add</button>
+            <label class="flex cursor-pointer items-center gap-1.5 pl-1 text-[10px] text-slate-500" title="Send as base64 data URL when the API is not publicly reachable">
+              <input id="inline-image-mode" type="checkbox" class="h-3 w-3 rounded border-white/20 bg-slate-800 text-indigo-500 focus:ring-indigo-500" />
+              Inline data URL
+            </label>
+          </div>
+        </form>
+        <p id="image-hint" class="mx-auto mt-2 max-w-3xl px-2 text-center text-[10px] text-slate-600">Uploaded images get a temporary public URL (tmpfiles.org, 1h expiry); only the URL is sent to the LLM · max 10 per message</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/chat.js"></script>
+</body>
+</html>

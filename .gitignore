@@ -1,4 +1,5 @@
 .venv
+.qwen
 .env
 logs
 .devcontainer
